@@ -118,6 +118,7 @@ jobs:
       - name: Smoke test Chrome (fast)
         run: |
           cd "$GITHUB_WORKSPACE/faceless-shorts/styles/inside-out/example"
+          mkdir -p review
           timeout 90 node tools/capture.mjs check | tee review/smoke.txt
           grep -q "CHECK OK" review/smoke.txt
 
