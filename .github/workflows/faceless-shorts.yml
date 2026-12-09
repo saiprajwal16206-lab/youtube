@@ -131,6 +131,10 @@ jobs:
           CHROME: ${{ steps.chrome.outputs.chrome-path }}
         run: bash "$HOME/.config/opencode/skills/faceless-shorts/scripts/selftest.sh"
 
+      - name: Show selftest log on failure
+        if: failure()
+        run: cat "$HOME/faceless-shorts/_selftest/selftest.log" || true
+
       - name: Install OpenCode CLI
         if: ${{ inputs.topic != '' }}
         run: npm install --global @opencode/cli
@@ -248,6 +252,10 @@ jobs:
                       dst = os.path.join("artifacts", label, rel)
                       os.makedirs(os.path.dirname(dst), exist_ok=True)
                       shutil.copy2(f, dst)
+          log = os.path.join(home, "faceless-shorts", "_selftest", "selftest.log")
+          if os.path.isfile(log):
+              os.makedirs(os.path.join("artifacts", "selftest"), exist_ok=True)
+              shutil.copy2(log, os.path.join("artifacts", "selftest", "selftest.log"))
           PY
 
       - name: Upload artifacts
@@ -260,12 +268,16 @@ jobs:
 
       - name: Write run summary
         if: always()
+        env:
+          RUN_TOPIC: ${{ inputs.topic }}
+          RUN_STYLE: ${{ inputs.style }}
+          RUN_MODEL: ${{ steps.resolve.outputs.model }}
         run: |
           {
             echo "## Faceless Shorts run"
             echo ""
             echo "Triggered by: @${{ github.actor }}"
-            echo "Topic: `${{ inputs.topic }}` · Style: `${{ inputs.style }}` · Model: `${{ steps.resolve.outputs.model }}`"
+            printf 'Topic: `%s` · Style: `%s` · Model: `%s`\n' "$RUN_TOPIC" "$RUN_STYLE" "$RUN_MODEL"
             echo ""
             echo "Download the **faceless-shorts-output** artifact for the contact sheets and MP4s."
           } >> "$GITHUB_STEP_SUMMARY"
