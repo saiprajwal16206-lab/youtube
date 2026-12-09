@@ -1,0 +1,39 @@
+name: Refresh free OpenCode models
+
+# Keeps the `model` dropdown in faceless-shorts.yml in sync with OpenCode's
+# live catalog. Free models come and go, so this runs daily and on demand.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Fetch free models and update the dropdown
+        run: python3 scripts/update_free_models.py
+
+      - name: Commit the refreshed list
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/workflows/faceless-shorts.yml .github/opencode-free-models.json
+          if git diff --cached --quiet; then
+            echo "Free model list is unchanged."
+          else
+            git commit -m "chore: refresh free OpenCode model list"
+            git push
+          fi
