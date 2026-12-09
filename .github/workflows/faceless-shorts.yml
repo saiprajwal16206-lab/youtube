@@ -56,9 +56,9 @@ on:
         default: ""
         type: string
       run_selftest:
-        description: "Run setup.sh + selftest.sh (verify all six styles)"
+        description: "Slow: verify all six styles (~10-15 min). Off by default; a fast Chrome check always runs."
         required: false
-        default: true
+        default: false
         type: boolean
       publish:
         description: "Upload the finished video privately to YouTube via Zapier"
@@ -115,6 +115,12 @@ jobs:
           chmod +x "$HOME/.config/opencode/skills/faceless-shorts/scripts/"*.sh \
                    "$HOME/.config/opencode/skills/faceless-shorts/scripts/py"
 
+      - name: Smoke test Chrome (fast)
+        run: |
+          cd "$GITHUB_WORKSPACE/faceless-shorts/styles/inside-out/example"
+          timeout 90 node tools/capture.mjs check | tee review/smoke.txt
+          grep -q "CHECK OK" review/smoke.txt
+
       - name: Cache voice + Whisper models
         uses: actions/cache@v4
         with:
@@ -126,6 +132,10 @@ jobs:
 
       - name: Selftest (all six styles)
         if: ${{ inputs.run_selftest }}
+        env:
+          SOFTWARE_GL: "1"
+          QS: "&res=0.6&aa=0&shadow=1024"
+          FPS: "24"
         run: bash "$HOME/.config/opencode/skills/faceless-shorts/scripts/selftest.sh"
 
       - name: Show selftest log on failure
@@ -204,6 +214,9 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          SOFTWARE_GL: "1"
+          QS: "&res=0.6&aa=0&shadow=1024"
+          FPS: "24"
         run: |
           python3 - <<'PY'
           import os

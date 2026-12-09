@@ -38,7 +38,7 @@ On Windows, run the `.sh` scripts in Git Bash.
    - **voice**, **length** — optional overrides
    - **model** — a **dropdown of OpenCode's current free models** (`opencode/...`), so you can just pick one; no API key needed. The list is fetched from `https://opencode.ai/inference/v1/models` and refreshed daily (see below). If a model is retired before the next refresh, the run automatically falls back to a still-free one.
    - **custom_model** — optional override for any other model (e.g. `anthropic/claude-sonnet-5-5`); may need an API key
-   - **run_selftest** — run the six-style selftest (default on)
+   - **run_selftest** — slow full six-style check (~10-15 min), off by default; a fast Chrome smoke test always runs
    - **publish** — privately upload the result to YouTube via Zapier (off by default)
 3. When the run finishes, download the **faceless-shorts-output** artifact for the contact sheets and MP4.
 
