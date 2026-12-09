@@ -1,0 +1,213 @@
+name: Faceless Shorts
+
+# Manually run the full pipeline: setup + selftest, and optionally generate a
+# real vertical short from a topic using the faceless-shorts skill + OpenCode.
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Topic for the short. Leave blank to only run setup + selftest."
+        required: false
+        type: string
+      style:
+        description: "Visual style"
+        required: false
+        default: deep-dive
+        type: choice
+        options:
+          - deep-dive
+          - night-file
+          - inside-out
+          - stick-story
+          - paper-atlas
+          - tall-tale
+      voice:
+        description: "Kokoro voice id (default am_michael)"
+        required: false
+        default: am_michael
+        type: string
+      length:
+        description: "Target length in seconds"
+        required: false
+        default: "30"
+        type: string
+      model:
+        description: "OpenCode model used to build the video (provider/model)"
+        required: false
+        default: "anthropic/claude-sonnet-5-5"
+        type: string
+      run_selftest:
+        description: "Run setup.sh + selftest.sh (verify all six styles)"
+        required: false
+        default: true
+        type: boolean
+      publish:
+        description: "Upload the finished video privately to YouTube via Zapier"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: faceless-shorts-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  faceless-shorts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Install Google Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+
+      - name: Install the skill globally
+        run: |
+          mkdir -p "$HOME/.config/opencode/skills" "$HOME/.claude/skills"
+          cp -R "$GITHUB_WORKSPACE/faceless-shorts" "$HOME/.config/opencode/skills/faceless-shorts"
+          cp -R "$GITHUB_WORKSPACE/faceless-shorts" "$HOME/.claude/skills/faceless-shorts"
+          chmod +x "$HOME/.config/opencode/skills/faceless-shorts/scripts/"*.sh \
+                   "$HOME/.config/opencode/skills/faceless-shorts/scripts/py"
+
+      - name: Cache voice + Whisper models
+        uses: actions/cache@v4
+        with:
+          path: ~/.faceless-shorts
+          key: faceless-models-${{ runner.os }}-${{ hashFiles('faceless-shorts/scripts/setup.sh') }}
+
+      - name: Setup (Kokoro voice + Whisper)
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: bash "$HOME/.config/opencode/skills/faceless-shorts/scripts/setup.sh"
+
+      - name: Selftest (all six styles)
+        if: ${{ inputs.run_selftest }}
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: bash "$HOME/.config/opencode/skills/faceless-shorts/scripts/selftest.sh"
+
+      - name: Install OpenCode CLI
+        if: ${{ inputs.topic != '' }}
+        run: |
+          curl -fsSL https://opencode.ai/install | bash
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+
+      - name: Configure OpenCode model
+        if: ${{ inputs.topic != '' }}
+        env:
+          OC_MODEL: ${{ inputs.model }}
+        run: |
+          mkdir -p "$HOME/.config/opencode"
+          python3 - <<'PY'
+          import json, os
+          path = os.path.expanduser("~/.config/opencode/opencode.json")
+          with open(path, "w", encoding="utf-8") as f:
+              json.dump({"$schema": "https://opencode.ai/config.json",
+                         "model": os.environ["OC_MODEL"]}, f, indent=2)
+          PY
+
+      - name: Build the short with the faceless-shorts skill
+        if: ${{ inputs.topic != '' }}
+        env:
+          TOPIC: ${{ inputs.topic }}
+          STYLE: ${{ inputs.style }}
+          VOICE: ${{ inputs.voice }}
+          LENGTH: ${{ inputs.length }}
+          PUBLISH: ${{ inputs.publish }}
+          # Set whichever secret matches the model above. Unused secrets are simply empty.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          python3 - <<'PY'
+          import os
+          prompt = f"""Use the `faceless-shorts` skill (installed globally) to make a finished vertical short.
+          All intake defaults are supplied below, so do NOT ask questions - just build it. Follow SKILL.md end to end.
+
+          Topic: {os.environ["TOPIC"]}
+          Style: {os.environ["STYLE"]}
+          Voice: {os.environ["VOICE"]}
+          Target length: {os.environ["LENGTH"]} seconds
+          Voiceover mode: AI voice (Kokoro). Music: built-in bed.
+
+          Steps: run `bash SKILL/scripts/new_video.sh <style> <kebab-case-name>` in {os.environ["STYLE"]}, write script.json,
+          run voice.py then words.py, rewrite src/shots.js, then check -> cues -> mix.py -> QA with the contact sheet ->
+          video render. Fix anything you catch in QA; never ship a frame you have not looked at.
+          The final MP4 must be at ~/faceless-shorts/<name>/renders/<name>.mp4.
+          End by printing the absolute MP4 path, a title, a description and 5-8 hashtags.
+          """
+          if os.environ.get("PUBLISH", "false").lower() == "true":
+              prompt += ("\nFinally, upload it to YouTube through Zapier as described in SKILL.md section 5b, "
+                         "with privacy_status 'private'. Do not make it public.\n")
+          with open("prompt.md", "w", encoding="utf-8") as f:
+              f.write(prompt)
+          PY
+          opencode run --standalone "$(cat prompt.md)"
+
+      - name: Collect artifacts
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, os, shutil
+          home = os.path.expanduser("~")
+          roots = {"selftest": os.path.join(home, "faceless-shorts", "_selftest"),
+                   "generated": os.path.join(home, "faceless-shorts")}
+          patterns = ["*/review/all.jpg", "*/renders/*.mp4", "*/renders/share.mp4"]
+          for label, root in roots.items():
+              for pat in patterns:
+                  for f in glob.glob(os.path.join(root, pat)):
+                      rel = os.path.relpath(f, root)
+                      dst = os.path.join("artifacts", label, rel)
+                      os.makedirs(os.path.dirname(dst), exist_ok=True)
+                      shutil.copy2(f, dst)
+          PY
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: faceless-shorts-output
+          path: artifacts/
+          if-no-files-found: warn
+
+      - name: Write run summary
+        if: always()
+        run: |
+          {
+            echo "## Faceless Shorts run"
+            echo ""
+            echo "Triggered by: @${{ github.actor }}"
+            echo "Topic: `${{ inputs.topic }}` · Style: `${{ inputs.style }}` · Model: `${{ inputs.model }}`"
+            echo ""
+            echo "Download the **faceless-shorts-output** artifact for the contact sheets and MP4s."
+          } >> "$GITHUB_STEP_SUMMARY"
