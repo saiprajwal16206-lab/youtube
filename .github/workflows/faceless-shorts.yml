@@ -114,9 +114,7 @@ jobs:
 
       - name: Install OpenCode CLI
         if: ${{ inputs.topic != '' }}
-        run: |
-          curl -fsSL https://opencode.ai/install | bash
-          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+        run: npm install --global @opencode/cli
 
       - name: Configure OpenCode model
         if: ${{ inputs.topic != '' }}
@@ -151,8 +149,10 @@ jobs:
         run: |
           python3 - <<'PY'
           import os
-          prompt = f"""Use the `faceless-shorts` skill (installed globally) to make a finished vertical short.
-          All intake defaults are supplied below, so do NOT ask questions - just build it. Follow SKILL.md end to end.
+          skill = os.path.expanduser("~/.config/opencode/skills/faceless-shorts")
+          prompt = f"""Use the `faceless-shorts` skill to make a finished vertical short.
+          The skill lives at {skill} - read its SKILL.md in full and follow it end to end.
+          All intake defaults are supplied below, so do NOT ask questions - just build it.
 
           Topic: {os.environ["TOPIC"]}
           Style: {os.environ["STYLE"]}
@@ -160,7 +160,7 @@ jobs:
           Target length: {os.environ["LENGTH"]} seconds
           Voiceover mode: AI voice (Kokoro). Music: built-in bed.
 
-          Steps: run `bash SKILL/scripts/new_video.sh <style> <kebab-case-name>` in {os.environ["STYLE"]}, write script.json,
+          Steps: run `bash {skill}/scripts/new_video.sh {os.environ["STYLE"]} <kebab-case-name>`, write script.json,
           run voice.py then words.py, rewrite src/shots.js, then check -> cues -> mix.py -> QA with the contact sheet ->
           video render. Fix anything you catch in QA; never ship a frame you have not looked at.
           The final MP4 must be at ~/faceless-shorts/<name>/renders/<name>.mp4.
@@ -172,7 +172,7 @@ jobs:
           with open("prompt.md", "w", encoding="utf-8") as f:
               f.write(prompt)
           PY
-          opencode run --standalone "$(cat prompt.md)"
+          opencode run --standalone --auto "$(cat prompt.md)"
 
       - name: Collect artifacts
         if: always()
