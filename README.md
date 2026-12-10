@@ -33,9 +33,9 @@ On Windows, run the `.sh` scripts in Git Bash.
 
 1. Go to **Actions → Faceless Shorts → Run workflow**.
 2. Fill in the inputs:
-   - **topic_mode** — **auto** (default): the agent brainstorms 3 ideas, picks the best and builds it without asking; **manual**: uses the topic you type below
+   - **topic_mode** — **auto** (default): the agent brainstorms 3 fresh, curiosity-driven stories (thriller, funny, sci-fi, space, history, survival, "what if"), picks the most gripping and builds it without asking; **manual**: uses the topic you type below. Auto stories open with a hook that makes viewers need to know what happens next and end on a twist/reveal.
    - **topic** — required in manual mode, ignored in auto mode. In auto mode the chosen topic is written to `topic.txt` and shown in the run summary
-   - **style** — one of `deep-dive`, `night-file`, `inside-out`, `stick-story`, `paper-atlas`, `tall-tale`
+   - **style** — `auto` (default) picks the best look for the story: `night-file` thriller/mystery, `tall-tale` funny, `deep-dive` sci-fi/space/body, `paper-atlas` history, `stick-story` survival, `inside-out` health. You can also force one explicitly.
    - **voice**, **length** — optional overrides
    - **model** — a **dropdown of OpenCode's current free models** (`opencode/...`), so you can just pick one; no API key needed. The list is fetched from `https://opencode.ai/inference/v1/models` and refreshed daily (see below). If a model is retired before the next refresh, the run automatically falls back to a still-free one.
    - **custom_model** — optional override for any other model (e.g. `anthropic/claude-sonnet-5-5`); may need an API key

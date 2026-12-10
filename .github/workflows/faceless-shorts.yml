@@ -18,11 +18,12 @@ on:
         required: false
         type: string
       style:
-        description: "Visual style"
+        description: "Visual style (auto matches the story: night-file thriller, tall-tale funny, deep-dive sci-fi/space/body)"
         required: false
-        default: deep-dive
+        default: auto
         type: choice
         options:
+          - auto
           - deep-dive
           - night-file
           - inside-out
@@ -253,12 +254,22 @@ jobs:
           given = os.environ.get("TOPIC", "").strip()
           if mode == "auto":
               topic_instruction = (
-                  "Topic mode: AUTO. Choose the topic yourself: brainstorm 3 engaging ideas suited to the style, "
-                  "pick the strongest one, and write ONLY that final topic text (one line) to a file named "
+                  "Topic mode: AUTO. Invent a fresh, curiosity-driven story. First write 3 ideas, mixing genres like "
+                  "thriller / mystery, funny or clever true story, sci-fi, space, history, survival and 'what if'. "
+                  "Pick the single most gripping one and write ONLY that final topic text (one line) to a file named "
                   "topic.txt in the workspace root before you start building. Do not ask me anything."
               )
               topic_display = "(agent picks - see topic.txt)"
+              story_instruction = (
+                  "Make it genuinely interesting: open with a question or unsettling fact that makes viewers need "
+                  "to know what happens next. Build tension through escalation and a reveal or twist at the end. "
+                  "The story must be self-contained and surprising, not a dry explainer."
+              )
           else:
+              story_instruction = (
+                  "Make it genuinely interesting: open with a question or hook that makes viewers need to know "
+                  "what happens next, then build tension and finish with a reveal or twist."
+              )
               if not given:
                   raise SystemExit("topic_mode is manual but the topic field is empty")
               topic_instruction = (
@@ -266,18 +277,33 @@ jobs:
                   "Write the same topic text (one line) to topic.txt in the workspace root."
               )
               topic_display = given
+          raw_style = os.environ.get("STYLE", "auto").strip()
+          if raw_style == "auto" and mode == "auto":
+              style_display = "(agent picks - see style.txt)"
+              style_instruction = (
+                  "STYLE: AUTO. Pick the best style for your story and write the exact style id (one line) to "
+                  "style.txt in the workspace root: night-file for thriller/mystery/true crime, tall-tale for funny "
+                  "stories, deep-dive for sci-fi/space/body science, paper-atlas for history, "
+                  "stick-story for survival, inside-out for health/x-ray explainers. Use that id with new_video.sh."
+              )
+          else:
+              style_display = raw_style
+              style_instruction = f"Write the style id '{raw_style}' to style.txt in the workspace root."
           prompt = f"""Use the `faceless-shorts` skill to make a finished vertical short.
           The skill lives at {skill} - read its SKILL.md in full and follow it end to end.
           All intake defaults are supplied below, so do NOT ask questions - just build it.
 
           Topic: {topic_display}
           {topic_instruction}
-          Style: {os.environ["STYLE"]}
+          {story_instruction}
+          Style: {style_display}
+          {style_instruction}
           Voice: {os.environ["VOICE"]}
           Target length: {os.environ["LENGTH"]} seconds
           Voiceover mode: AI voice (Kokoro). Music: built-in bed.
 
-          Steps: run `bash {skill}/scripts/new_video.sh {os.environ["STYLE"]} <kebab-case-name>`, write script.json,
+          Steps: run `bash {skill}/scripts/new_video.sh <style id> <kebab-case-name>` (use the style above; in auto mode
+          use the id you wrote to style.txt), write script.json,
           run voice.py then words.py, rewrite src/shots.js, then check -> cues -> mix.py -> ONE contact-sheet QA pass ->
           video render. Fix anything you catch in QA; never ship a frame you have not looked at.
           SPEED: be efficient. Do exactly ONE contact-sheet QA pass - no extra review/final frames, no volumedetect,
@@ -310,8 +336,11 @@ jobs:
           TOPIC=$(head -n 1 "$GITHUB_WORKSPACE/topic.txt" 2>/dev/null || true)
           if [ -z "$TOPIC" ]; then TOPIC="$VIDEO_TOPIC"; fi
           if [ -z "$TOPIC" ]; then echo "::error::No topic available for the upload title"; exit 1; fi
+          STYLE=$(head -n 1 "$GITHUB_WORKSPACE/style.txt" 2>/dev/null || true)
+          if [ -z "$STYLE" ]; then STYLE="$VIDEO_STYLE"; fi
+          if [ "$STYLE" = "auto" ]; then STYLE="shorts"; fi
           python3 scripts/youtube_upload.py --file "$VIDEO" \
-            --topic "$TOPIC" --style "$VIDEO_STYLE" --privacy "$VIDEO_VISIBILITY"
+            --topic "$TOPIC" --style "$STYLE" --privacy "$VIDEO_VISIBILITY"
 
       - name: Collect artifacts
         if: always()
@@ -353,11 +382,13 @@ jobs:
           CHOSEN=$(head -n 1 "$GITHUB_WORKSPACE/topic.txt" 2>/dev/null || true)
           if [ -z "$CHOSEN" ]; then CHOSEN="$RUN_TOPIC"; fi
           if [ -z "$CHOSEN" ]; then CHOSEN="auto (agent will pick)"; fi
+          CHOSEN_STYLE=$(head -n 1 "$GITHUB_WORKSPACE/style.txt" 2>/dev/null || true)
+          if [ -z "$CHOSEN_STYLE" ]; then CHOSEN_STYLE="$RUN_STYLE"; fi
           {
             echo "## Faceless Shorts run"
             echo ""
             echo "Triggered by: @${{ github.actor }}"
-            printf 'Topic: `%s` · Style: `%s` · Model: `%s`\n' "$CHOSEN" "$RUN_STYLE" "$RUN_MODEL"
+            printf 'Topic: `%s` · Style: `%s` · Model: `%s`\n' "$CHOSEN" "$CHOSEN_STYLE" "$RUN_MODEL"
             echo ""
             echo "Download the **faceless-shorts-output** artifact for the contact sheets and MP4s."
           } >> "$GITHUB_STEP_SUMMARY"
