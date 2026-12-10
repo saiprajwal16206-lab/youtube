@@ -40,7 +40,7 @@ On Windows, run the `.sh` scripts in Git Bash.
    - **model** — a **dropdown of OpenCode's current free models** (`opencode/...`), so you can just pick one; no API key needed. The list is fetched from `https://opencode.ai/inference/v1/models` and refreshed daily (see below). If a model is retired before the next refresh, the run automatically falls back to a still-free one.
    - **custom_model** — optional override for any other model (e.g. `anthropic/claude-sonnet-5-5`); may need an API key
    - **run_selftest** — slow full six-style check (~10-15 min), off by default; a fast Chrome smoke test always runs
-   - **visibility** — `none` (default, no upload) / `private` / `unlisted` / `public` — pick one to upload via the Data API (see below)
+   - **visibility** — `private` (default, uploads privately) / `unlisted` / `public` / `none` (skip upload) — uses the Data API (see below)
 3. When the run finishes, download the **faceless-shorts-output** artifact for the contact sheets and MP4.
 
 ### Free model list refresh
@@ -95,7 +95,7 @@ Treat the refresh token like a password — it grants upload access to your chan
 
 ### 3. Run with publishing enabled
 
-**Actions → Faceless Shorts → Run workflow** → choose a topic mode → set **visibility** to `private`, `unlisted` or `public` (leave `none` to skip). The log will print `https://www.youtube.com/watch?v=...` and the artifact still contains the local MP4.
+**Actions → Faceless Shorts → Run workflow** → choose a topic mode → set **visibility** to `private` (default), `unlisted` or `public` (choose `none` to skip). The log will print `https://www.youtube.com/watch?v=...` and the artifact still contains the local MP4. Missing secrets fail fast at the "Check YouTube credentials" step, before the long render begins.
 
 For speed: the full six-style `run_selftest` is off by default, a fast Chrome smoke test always runs, the agent does a single QA pass with a 15-minute cap, and 3D styles render with software GL at reduced resolution.
 

@@ -71,7 +71,7 @@ on:
       visibility:
         description: "YouTube upload: none = skip, private / unlisted / public = upload with that visibility (needs YOUTUBE_* secrets)"
         required: false
-        default: none
+        default: private
         type: choice
         options:
           - none
@@ -119,6 +119,20 @@ jobs:
         run: |
           echo "CHROME=/usr/bin/google-chrome" >> "$GITHUB_ENV"
           /usr/bin/google-chrome --version
+
+      - name: Check YouTube credentials (when uploading)
+        if: ${{ inputs.visibility != 'none' }}
+        env:
+          YT_CID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YT_CS: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YT_RT: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          VISIBILITY: ${{ inputs.visibility }}
+        run: |
+          if [ -z "$YT_CID" ] || [ -z "$YT_CS" ] || [ -z "$YT_RT" ]; then
+            echo "::error::visibility is '$VISIBILITY' but YOUTUBE_CLIENT_ID / YOUTUBE_CLIENT_SECRET / YOUTUBE_REFRESH_TOKEN secrets are missing. Add them in Settings -> Secrets and variables -> Actions, or set visibility to none."
+            exit 1
+          fi
+          echo "YouTube credentials found. Upload visibility: $VISIBILITY"
 
       - name: Install the skill globally
         run: |
