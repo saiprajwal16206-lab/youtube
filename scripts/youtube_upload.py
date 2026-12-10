@@ -93,7 +93,15 @@ def main():
     )
     response = None
     while response is None:
-        status, response = request.next_chunk()
+        try:
+            status, response = request.next_chunk()
+        except Exception as exc:
+            message = str(exc)
+            if "uploadLimitExceeded" in message or "exceeded the number of videos" in message:
+                print("::warning::YouTube daily upload limit reached. The MP4 is kept in the artifact "
+                      "and a later scheduled run will try again.", file=sys.stderr)
+                return
+            raise
         if status:
             print(f"Uploaded {int(status.progress() * 100)}%", flush=True)
 
