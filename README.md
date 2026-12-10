@@ -40,7 +40,7 @@ On Windows, run the `.sh` scripts in Git Bash.
    - **model** — a **dropdown of OpenCode's current free models** (`opencode/...`), so you can just pick one; no API key needed. The list is fetched from `https://opencode.ai/inference/v1/models` and refreshed daily (see below). If a model is retired before the next refresh, the run automatically falls back to a still-free one.
    - **custom_model** — optional override for any other model (e.g. `anthropic/claude-sonnet-5-5`); may need an API key
    - **run_selftest** — slow full six-style check (~10-15 min), off by default; a fast Chrome smoke test always runs
-   - **publish** — privately upload the result to YouTube via the Data API (off by default; see below)
+   - **visibility** — `none` (default, no upload) / `private` / `unlisted` / `public` — pick one to upload via the Data API (see below)
 3. When the run finishes, download the **faceless-shorts-output** artifact for the contact sheets and MP4.
 
 ### Free model list refresh
@@ -61,7 +61,7 @@ Free `opencode/...` models and the setup + selftest portion need no secrets. Not
 
 ## Publish to YouTube
 
-The `publish` input uploads the finished MP4 to your channel as a **private** video (review it in YouTube Studio before making it public). It uses the YouTube Data API v3 directly, via three repository secrets.
+The **visibility** input controls the upload: `none` skips it entirely, while `private`, `unlisted` and `public` upload with that visibility. It uses the YouTube Data API v3 directly, via three repository secrets.
 
 ### 1. Get the credentials (one time, on your computer)
 
@@ -95,7 +95,9 @@ Treat the refresh token like a password — it grants upload access to your chan
 
 ### 3. Run with publishing enabled
 
-**Actions → Faceless Shorts → Run workflow** → enter a topic → turn **publish** on. The log will print `https://www.youtube.com/watch?v=...` and the artifact still contains the local MP4. Uploads default to **private**; switch to public in YouTube Studio once you've reviewed it.
+**Actions → Faceless Shorts → Run workflow** → choose a topic mode → set **visibility** to `private`, `unlisted` or `public` (leave `none` to skip). The log will print `https://www.youtube.com/watch?v=...` and the artifact still contains the local MP4.
+
+For speed: the full six-style `run_selftest` is off by default, a fast Chrome smoke test always runs, the agent does a single QA pass with a 15-minute cap, and 3D styles render with software GL at reduced resolution.
 
 Notes: the API allows 100 uploads/day by default (1 quota unit per upload); the upload step needs no Zapier account. `scripts/youtube_upload.py` can also be run locally with the same secrets in your environment.
 
