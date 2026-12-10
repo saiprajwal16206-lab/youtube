@@ -31,12 +31,12 @@ On Windows, run the `.sh` scripts in Git Bash.
 
 ## Automatic runs
 
-`faceless-shorts.yml` has a **schedule** trigger that runs **20 times per day**, evenly spread about **72 minutes apart** (00:07, 01:19, 02:31, 03:43, 04:55, 06:07, … 22:55 UTC). Off-peak minutes are used because GitHub's scheduler can delay or drop runs at the top of the hour. **It does not need your PC, your Wi-Fi, or you to be logged in** — GitHub's servers run it. Each scheduled run:
+`faceless-shorts.yml` has a **schedule** trigger that runs **7 times per day**, evenly spread about **3 hours 26 minutes apart** (00:07, 03:33, 06:59, 10:25, 13:51, 17:17, 20:43 UTC). Off-peak minutes are used because GitHub's scheduler can delay or drop runs at the top of the hour. **It does not need your PC, your Wi-Fi, or you to be logged in** — GitHub's servers run it. Each scheduled run:
 - picks the next **style** in rotation: `deep-dive → night-file → inside-out → stick-story → paper-atlas → tall-tale`
 - picks the matching **story genre**: `sci-fi → thriller → health → survival → history → funny → romance` (7 genres, so each gets about 3 runs/day)
 - builds a curiosity-driven short and uploads it **publicly** to your channel.
 
-That's ~20 public Shorts/day, which stays well under YouTube's 100-uploads-per-day API quota. The five cron lines near the top of `.github/workflows/faceless-shorts.yml` control the timing — edit them to change the schedule. GitHub may pause scheduled workflows after 60 days of repo inactivity — a run or push resets that.
+That's ~7 public Shorts/day, which stays under YouTube's per-channel upload limits (an upload-limit error is treated as a warning and retried on a later run). The seven cron lines near the top of `.github/workflows/faceless-shorts.yml` control the timing — edit them to change the schedule. GitHub may pause scheduled workflows after 60 days of repo inactivity — a run or push resets that.
 
 If you specifically need it to run **only while your own Windows PC is on and connected**, that requires a self-hosted runner or a local Task Scheduler script instead; the cloud schedule above is the simpler, always-on option.
 
