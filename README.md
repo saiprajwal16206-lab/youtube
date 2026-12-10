@@ -31,12 +31,12 @@ On Windows, run the `.sh` scripts in Git Bash.
 
 ## Automatic runs
 
-`faceless-shorts.yml` also has a **schedule** trigger: it runs every **4 hours** (UTC) in GitHub's cloud. **It does not need your PC, your Wi-Fi, or you to be logged in** — GitHub's servers run it. Each scheduled run:
+`faceless-shorts.yml` has a **schedule** trigger that runs **20 times per day**, evenly spread about **72 minutes apart** (00:00, 01:12, 02:24, 03:36, 04:48, 06:00, … 22:48 UTC). **It does not need your PC, your Wi-Fi, or you to be logged in** — GitHub's servers run it. Each scheduled run:
 - picks the next **style** in rotation: `deep-dive → night-file → inside-out → stick-story → paper-atlas → tall-tale`
 - picks the matching **story genre**: `sci-fi → thriller → health → survival → history → funny`
-- builds the short and uploads it **publicly** to your channel.
+- builds a curiosity-driven short and uploads it **publicly** to your channel.
 
-The cron expression is near the top of `.github/workflows/faceless-shorts.yml` (`0 */4 * * *`); change it to whatever interval you want. GitHub may pause scheduled workflows after 60 days of repo inactivity — a manual run or push resets that.
+That's ~20 public Shorts/day, which stays well under YouTube's 100-uploads-per-day API quota. The five cron lines near the top of `.github/workflows/faceless-shorts.yml` control the timing — edit them to change the schedule. GitHub may pause scheduled workflows after 60 days of repo inactivity — a run or push resets that.
 
 If you specifically need it to run **only while your own Windows PC is on and connected**, that requires a self-hosted runner or a local Task Scheduler script instead; the cloud schedule above is the simpler, always-on option.
 
