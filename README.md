@@ -33,13 +33,14 @@ On Windows, run the `.sh` scripts in Git Bash.
 
 1. Go to **Actions → Faceless Shorts → Run workflow**.
 2. Fill in the inputs:
-   - **topic** — leave blank to only verify the pipeline (setup + selftest)
+   - **topic_mode** — **auto** (default): the agent brainstorms 3 ideas, picks the best and builds it without asking; **manual**: uses the topic you type below
+   - **topic** — required in manual mode, ignored in auto mode. In auto mode the chosen topic is written to `topic.txt` and shown in the run summary
    - **style** — one of `deep-dive`, `night-file`, `inside-out`, `stick-story`, `paper-atlas`, `tall-tale`
    - **voice**, **length** — optional overrides
    - **model** — a **dropdown of OpenCode's current free models** (`opencode/...`), so you can just pick one; no API key needed. The list is fetched from `https://opencode.ai/inference/v1/models` and refreshed daily (see below). If a model is retired before the next refresh, the run automatically falls back to a still-free one.
    - **custom_model** — optional override for any other model (e.g. `anthropic/claude-sonnet-5-5`); may need an API key
    - **run_selftest** — slow full six-style check (~10-15 min), off by default; a fast Chrome smoke test always runs
-   - **publish** — privately upload the result to YouTube via Zapier (off by default)
+   - **publish** — privately upload the result to YouTube via the Data API (off by default; see below)
 3. When the run finishes, download the **faceless-shorts-output** artifact for the contact sheets and MP4.
 
 ### Free model list refresh

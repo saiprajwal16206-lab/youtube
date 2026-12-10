@@ -5,8 +5,16 @@ name: Faceless Shorts
 on:
   workflow_dispatch:
     inputs:
+      topic_mode:
+        description: "auto = the agent picks a topic; manual = use the topic field below"
+        required: false
+        default: auto
+        type: choice
+        options:
+          - auto
+          - manual
       topic:
-        description: "Topic for the short. Leave blank to only run setup + selftest."
+        description: "Topic for the short (used in manual mode; ignored in auto mode)"
         required: false
         type: string
       style:
@@ -144,11 +152,11 @@ jobs:
         run: cat "$HOME/faceless-shorts/_selftest/selftest.log" || true
 
       - name: Install OpenCode CLI
-        if: ${{ inputs.topic != '' }}
+        if: ${{ inputs.topic_mode == 'auto' || inputs.topic != '' }}
         run: npm install --global @opencode/cli
 
       - name: Resolve selected model
-        if: ${{ inputs.topic != '' }}
+        if: ${{ inputs.topic_mode == 'auto' || inputs.topic != '' }}
         id: resolve
         env:
           SELECTED_MODEL: ${{ inputs.custom_model || inputs.model }}
@@ -187,7 +195,7 @@ jobs:
           PY
 
       - name: Configure OpenCode model
-        if: ${{ inputs.topic != '' }}
+        if: ${{ inputs.topic_mode == 'auto' || inputs.topic != '' }}
         env:
           OC_MODEL: ${{ steps.resolve.outputs.model }}
         run: |
@@ -201,9 +209,10 @@ jobs:
           PY
 
       - name: Build the short with the faceless-shorts skill
-        if: ${{ inputs.topic != '' }}
+        if: ${{ inputs.topic_mode == 'auto' || inputs.topic != '' }}
         env:
           TOPIC: ${{ inputs.topic }}
+          TOPIC_MODE: ${{ inputs.topic_mode }}
           STYLE: ${{ inputs.style }}
           VOICE: ${{ inputs.voice }}
           LENGTH: ${{ inputs.length }}
@@ -221,11 +230,29 @@ jobs:
           python3 - <<'PY'
           import os
           skill = os.path.expanduser("~/.config/opencode/skills/faceless-shorts")
+          mode = os.environ.get("TOPIC_MODE", "auto").strip()
+          given = os.environ.get("TOPIC", "").strip()
+          if mode == "auto":
+              topic_instruction = (
+                  "Topic mode: AUTO. Choose the topic yourself: brainstorm 3 engaging ideas suited to the style, "
+                  "pick the strongest one, and write ONLY that final topic text (one line) to a file named "
+                  "topic.txt in the workspace root before you start building. Do not ask me anything."
+              )
+              topic_display = "(agent picks - see topic.txt)"
+          else:
+              if not given:
+                  raise SystemExit("topic_mode is manual but the topic field is empty")
+              topic_instruction = (
+                  f"Topic mode: MANUAL. Use this exact topic: {given}\n"
+                  "Write the same topic text (one line) to topic.txt in the workspace root."
+              )
+              topic_display = given
           prompt = f"""Use the `faceless-shorts` skill to make a finished vertical short.
           The skill lives at {skill} - read its SKILL.md in full and follow it end to end.
           All intake defaults are supplied below, so do NOT ask questions - just build it.
 
-          Topic: {os.environ["TOPIC"]}
+          Topic: {topic_display}
+          {topic_instruction}
           Style: {os.environ["STYLE"]}
           Voice: {os.environ["VOICE"]}
           Target length: {os.environ["LENGTH"]} seconds
@@ -244,7 +271,7 @@ jobs:
           opencode run --standalone --auto "$(cat prompt.md)"
 
       - name: Publish to YouTube (private)
-        if: ${{ inputs.publish && inputs.topic != '' }}
+        if: ${{ inputs.publish && (inputs.topic_mode == 'auto' || inputs.topic != '') }}
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
@@ -255,8 +282,11 @@ jobs:
           python3 -m pip install --quiet google-auth google-auth-oauthlib google-api-python-client
           VIDEO=$(find "$HOME/faceless-shorts" -type f -path '*/renders/*.mp4' | head -n 1)
           if [ -z "$VIDEO" ]; then echo "::error::No rendered MP4 found to upload"; exit 1; fi
+          TOPIC=$(head -n 1 "$GITHUB_WORKSPACE/topic.txt" 2>/dev/null || true)
+          if [ -z "$TOPIC" ]; then TOPIC="$VIDEO_TOPIC"; fi
+          if [ -z "$TOPIC" ]; then echo "::error::No topic available for the upload title"; exit 1; fi
           python3 scripts/youtube_upload.py --file "$VIDEO" \
-            --topic "$VIDEO_TOPIC" --style "$VIDEO_STYLE" --privacy private
+            --topic "$TOPIC" --style "$VIDEO_STYLE" --privacy private
 
       - name: Collect artifacts
         if: always()
@@ -295,11 +325,14 @@ jobs:
           RUN_STYLE: ${{ inputs.style }}
           RUN_MODEL: ${{ steps.resolve.outputs.model }}
         run: |
+          CHOSEN=$(head -n 1 "$GITHUB_WORKSPACE/topic.txt" 2>/dev/null || true)
+          if [ -z "$CHOSEN" ]; then CHOSEN="$RUN_TOPIC"; fi
+          if [ -z "$CHOSEN" ]; then CHOSEN="auto (agent will pick)"; fi
           {
             echo "## Faceless Shorts run"
             echo ""
             echo "Triggered by: @${{ github.actor }}"
-            printf 'Topic: `%s` · Style: `%s` · Model: `%s`\n' "$RUN_TOPIC" "$RUN_STYLE" "$RUN_MODEL"
+            printf 'Topic: `%s` · Style: `%s` · Model: `%s`\n' "$CHOSEN" "$RUN_STYLE" "$RUN_MODEL"
             echo ""
             echo "Download the **faceless-shorts-output** artifact for the contact sheets and MP4s."
           } >> "$GITHUB_STEP_SUMMARY"
