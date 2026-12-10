@@ -40,7 +40,7 @@ On Windows, run the `.sh` scripts in Git Bash.
    - **model** — a **dropdown of OpenCode's current free models** (`opencode/...`), so you can just pick one; no API key needed. The list is fetched from `https://opencode.ai/inference/v1/models` and refreshed daily (see below). If a model is retired before the next refresh, the run automatically falls back to a still-free one.
    - **custom_model** — optional override for any other model (e.g. `anthropic/claude-sonnet-5-5`); may need an API key
    - **run_selftest** — slow full six-style check (~10-15 min), off by default; a fast Chrome smoke test always runs
-   - **visibility** — `private` (default, uploads privately) / `unlisted` / `public` / `none` (skip upload) — uses the Data API (see below)
+   - **visibility** — `public` (default — uploads straight to your channel) / `private` / `unlisted` / `none` (skip upload) — uses the Data API (see below)
 3. When the run finishes, download the **faceless-shorts-output** artifact for the contact sheets and MP4.
 
 ### Free model list refresh
@@ -61,7 +61,7 @@ Free `opencode/...` models and the setup + selftest portion need no secrets. Not
 
 ## Publish to YouTube
 
-The **visibility** input controls the upload: `none` skips it entirely, while `private`, `unlisted` and `public` upload with that visibility. It uses the YouTube Data API v3 directly, via three repository secrets.
+The **visibility** input controls the upload and defaults to **`public`**: every run uploads straight to your channel unless you change it. `none` skips uploading, `private` and `unlisted` upload with that visibility instead. It uses the YouTube Data API v3 directly, via three repository secrets tied to your Google account.
 
 ### 1. Get the credentials (one time, on your computer)
 
@@ -95,7 +95,7 @@ Treat the refresh token like a password — it grants upload access to your chan
 
 ### 3. Run with publishing enabled
 
-**Actions → Faceless Shorts → Run workflow** → choose a topic mode → set **visibility** to `private` (default), `unlisted` or `public` (choose `none` to skip). The log will print `https://www.youtube.com/watch?v=...` and the artifact still contains the local MP4. Missing secrets fail fast at the "Check YouTube credentials" step, before the long render begins.
+**Actions → Faceless Shorts → Run workflow** → choose a topic mode → leave **visibility** on `public` (the default) and the video is uploaded publicly to your channel automatically. Pick `private`, `unlisted` or `none` only if you want something different. The log prints `https://www.youtube.com/watch?v=...` and the artifact still contains the local MP4. Missing secrets fail fast at the "Check YouTube credentials" step, before the long render begins.
 
 For speed: the full six-style `run_selftest` is off by default, a fast Chrome smoke test always runs, the agent does a single QA pass with a 15-minute cap, and 3D styles render with software GL at reduced resolution.
 

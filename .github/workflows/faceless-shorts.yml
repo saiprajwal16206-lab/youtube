@@ -69,9 +69,9 @@ on:
         default: false
         type: boolean
       visibility:
-        description: "YouTube upload: none = skip, private / unlisted / public = upload with that visibility (needs YOUTUBE_* secrets)"
+        description: "YouTube upload visibility - public by default (uploads straight to your channel). none = skip."
         required: false
-        default: private
+        default: public
         type: choice
         options:
           - none
