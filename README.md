@@ -29,7 +29,18 @@ bash ~/.config/opencode/skills/faceless-shorts/scripts/selftest.sh  # prints "SE
 
 On Windows, run the `.sh` scripts in Git Bash.
 
-## Run the automation from GitHub
+## Automatic runs
+
+`faceless-shorts.yml` also has a **schedule** trigger: it runs every **4 hours** (UTC) in GitHub's cloud. **It does not need your PC, your Wi-Fi, or you to be logged in** — GitHub's servers run it. Each scheduled run:
+- picks the next **style** in rotation: `deep-dive → night-file → inside-out → stick-story → paper-atlas → tall-tale`
+- picks the matching **story genre**: `sci-fi → thriller → health → survival → history → funny`
+- builds the short and uploads it **publicly** to your channel.
+
+The cron expression is near the top of `.github/workflows/faceless-shorts.yml` (`0 */4 * * *`); change it to whatever interval you want. GitHub may pause scheduled workflows after 60 days of repo inactivity — a manual run or push resets that.
+
+If you specifically need it to run **only while your own Windows PC is on and connected**, that requires a self-hosted runner or a local Task Scheduler script instead; the cloud schedule above is the simpler, always-on option.
+
+## Run the automation manually
 
 1. Go to **Actions → Faceless Shorts → Run workflow**.
 2. Fill in the inputs:

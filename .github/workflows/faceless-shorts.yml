@@ -3,6 +3,9 @@ name: Faceless Shorts
 # Manually run the full pipeline: setup + selftest, and optionally generate a
 # real vertical short from a topic using the faceless-shorts skill + OpenCode.
 on:
+  # Runs in GitHub's cloud every 4 hours - no need for your PC or Wi-Fi to be on.
+  schedule:
+    - cron: "0 */4 * * *"
   workflow_dispatch:
     inputs:
       topic_mode:
@@ -82,6 +85,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: faceless-shorts-${{ github.ref }}
@@ -95,6 +99,28 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Pick style and story genre (rotation)
+        id: rotation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_STYLE: ${{ inputs.style }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          COUNT=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/faceless-shorts.yml/runs?per_page=1" \
+            | python3 -c "import json,sys; print(json.load(sys.stdin).get('total_count', 0))")
+          INDEX=$((COUNT % 6))
+          STYLES=(deep-dive night-file inside-out stick-story paper-atlas tall-tale)
+          GENRES=(sci-fi thriller health survival history funny)
+          if [ "$EVENT" = "schedule" ] || [ -z "$INPUT_STYLE" ] || [ "$INPUT_STYLE" = "auto" ]; then
+            STYLE="${STYLES[$INDEX]}"; GENRE="${GENRES[$INDEX]}"
+          else
+            STYLE="$INPUT_STYLE"; GENRE="mixed"
+          fi
+          echo "style=$STYLE" >> "$GITHUB_OUTPUT"
+          echo "genre=$GENRE" >> "$GITHUB_OUTPUT"
+          echo "Rotation run #$COUNT -> style=$STYLE, genre=$GENRE"
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
@@ -122,12 +148,12 @@ jobs:
           /usr/bin/google-chrome --version
 
       - name: Check YouTube credentials (when uploading)
-        if: ${{ inputs.visibility != 'none' }}
+        if: ${{ github.event_name == 'schedule' || inputs.visibility != 'none' }}
         env:
           YT_CID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YT_CS: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YT_RT: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-          VISIBILITY: ${{ inputs.visibility }}
+          VISIBILITY: ${{ github.event_name == 'schedule' && 'public' || inputs.visibility }}
         run: |
           if [ -z "$YT_CID" ] || [ -z "$YT_CS" ] || [ -z "$YT_RT" ]; then
             echo "::error::visibility is '$VISIBILITY' but YOUTUBE_CLIENT_ID / YOUTUBE_CLIENT_SECRET / YOUTUBE_REFRESH_TOKEN secrets are missing. Add them in Settings -> Secrets and variables -> Actions, or set visibility to none."
@@ -172,14 +198,14 @@ jobs:
         run: cat "$HOME/faceless-shorts/_selftest/selftest.log" || true
 
       - name: Install OpenCode CLI
-        if: ${{ inputs.topic_mode == 'auto' || inputs.topic != '' }}
+        if: ${{ github.event_name == 'schedule' || inputs.topic_mode == 'auto' || inputs.topic != '' }}
         run: npm install --global @opencode/cli
 
       - name: Resolve selected model
-        if: ${{ inputs.topic_mode == 'auto' || inputs.topic != '' }}
+        if: ${{ github.event_name == 'schedule' || inputs.topic_mode == 'auto' || inputs.topic != '' }}
         id: resolve
         env:
-          SELECTED_MODEL: ${{ inputs.custom_model || inputs.model }}
+          SELECTED_MODEL: ${{ inputs.custom_model || inputs.model || 'opencode/hy4-flash-free' }}
         run: |
           python3 - <<'PY'
           import json, os, urllib.request
@@ -215,7 +241,7 @@ jobs:
           PY
 
       - name: Configure OpenCode model
-        if: ${{ inputs.topic_mode == 'auto' || inputs.topic != '' }}
+        if: ${{ github.event_name == 'schedule' || inputs.topic_mode == 'auto' || inputs.topic != '' }}
         env:
           OC_MODEL: ${{ steps.resolve.outputs.model }}
         run: |
@@ -229,13 +255,14 @@ jobs:
           PY
 
       - name: Build the short with the faceless-shorts skill
-        if: ${{ inputs.topic_mode == 'auto' || inputs.topic != '' }}
+        if: ${{ github.event_name == 'schedule' || inputs.topic_mode == 'auto' || inputs.topic != '' }}
         env:
           TOPIC: ${{ inputs.topic }}
-          TOPIC_MODE: ${{ inputs.topic_mode }}
-          STYLE: ${{ inputs.style }}
-          VOICE: ${{ inputs.voice }}
-          LENGTH: ${{ inputs.length }}
+          TOPIC_MODE: ${{ github.event_name == 'schedule' && 'auto' || inputs.topic_mode }}
+          STYLE: ${{ steps.rotation.outputs.style }}
+          STORY_GENRE: ${{ steps.rotation.outputs.genre }}
+          VOICE: ${{ inputs.voice || 'am_michael' }}
+          LENGTH: ${{ inputs.length || '30' }}
           # Set whichever secret matches the model above. Unused secrets are simply empty.
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -250,8 +277,10 @@ jobs:
           python3 - <<'PY'
           import os
           skill = os.path.expanduser("~/.config/opencode/skills/faceless-shorts")
-          mode = os.environ.get("TOPIC_MODE", "auto").strip()
+          mode = (os.environ.get("TOPIC_MODE") or "auto").strip()
           given = os.environ.get("TOPIC", "").strip()
+          genre = (os.environ.get("STORY_GENRE") or "mixed").strip()
+          genre_line = f"Story genre: {genre}. Centre the story on this genre." if genre != "mixed" else ""
           if mode == "auto":
               topic_instruction = (
                   "Topic mode: AUTO. Invent a fresh, curiosity-driven story. First write 3 ideas, mixing genres like "
@@ -277,7 +306,7 @@ jobs:
                   "Write the same topic text (one line) to topic.txt in the workspace root."
               )
               topic_display = given
-          raw_style = os.environ.get("STYLE", "auto").strip()
+          raw_style = (os.environ.get("STYLE") or "auto").strip()
           if raw_style == "auto" and mode == "auto":
               style_display = "(agent picks - see style.txt)"
               style_instruction = (
@@ -296,6 +325,7 @@ jobs:
           Topic: {topic_display}
           {topic_instruction}
           {story_instruction}
+          {genre_line}
           Style: {style_display}
           {style_instruction}
           Voice: {os.environ["VOICE"]}
@@ -328,7 +358,7 @@ jobs:
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           VIDEO_TOPIC: ${{ inputs.topic }}
           VIDEO_STYLE: ${{ inputs.style }}
-          VIDEO_VISIBILITY: ${{ inputs.visibility }}
+          VIDEO_VISIBILITY: ${{ github.event_name == 'schedule' && 'public' || inputs.visibility }}
         run: |
           python3 -m pip install --quiet google-auth google-auth-oauthlib google-api-python-client
           VIDEO=$(find "$HOME/faceless-shorts" -type f -path '*/renders/*.mp4' | head -n 1)
