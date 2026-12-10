@@ -148,8 +148,8 @@ jobs:
         if: ${{ inputs.run_selftest }}
         env:
           SOFTWARE_GL: "1"
-          QS: "&res=0.6&aa=0&shadow=1024"
-          FPS: "24"
+          QS: "&res=0.45&aa=0&shadow=512"
+          FPS: "12"
         run: bash "$HOME/.config/opencode/skills/faceless-shorts/scripts/selftest.sh"
 
       - name: Show selftest log on failure
@@ -229,8 +229,8 @@ jobs:
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           SOFTWARE_GL: "1"
-          QS: "&res=0.6&aa=0&shadow=1024"
-          FPS: "24"
+          QS: "&res=0.45&aa=0&shadow=512"
+          FPS: "12"
         run: |
           python3 - <<'PY'
           import os
@@ -268,6 +268,9 @@ jobs:
           video render. Fix anything you catch in QA; never ship a frame you have not looked at.
           SPEED: be efficient. Do exactly ONE contact-sheet QA pass - no extra review/final frames, no volumedetect,
           no repeated frame reads, no re-reading long docs. Keep tool calls minimal and finish quickly.
+          Render with `node tools/capture.mjs video renders/<name>.mp4 --draft` (the FPS and QS env vars are already
+          set low for CPU rendering - do not override them). The render may move to the background; keep polling
+          until the MP4 exists and report its absolute path.
           The final MP4 must be at ~/faceless-shorts/<name>/renders/<name>.mp4.
           End by printing the absolute MP4 path, a title, a description and 5-8 hashtags.
           Do NOT upload the video anywhere - the workflow handles publishing separately.
@@ -275,7 +278,7 @@ jobs:
           with open("prompt.md", "w", encoding="utf-8") as f:
               f.write(prompt)
           PY
-          timeout 900 opencode run --standalone --auto "$(cat prompt.md)"
+          timeout 2400 opencode run --standalone --auto "$(cat prompt.md)"
 
       - name: Publish to YouTube
         if: ${{ inputs.visibility != 'none' && (inputs.topic_mode == 'auto' || inputs.topic != '') }}
