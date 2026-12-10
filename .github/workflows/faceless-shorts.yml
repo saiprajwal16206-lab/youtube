@@ -25,8 +25,22 @@ on:
         description: "Topic for the short (used in manual mode; ignored in auto mode)"
         required: false
         type: string
+      story_genre:
+        description: "Story genre (auto = rotate through all, including romance)"
+        required: false
+        default: auto
+        type: choice
+        options:
+          - auto
+          - sci-fi
+          - thriller
+          - health
+          - survival
+          - history
+          - funny
+          - romance
       style:
-        description: "Visual style (auto matches the story: night-file thriller, tall-tale funny, deep-dive sci-fi/space/body)"
+        description: "Visual style (auto matches the story: night-file thriller, tall-tale funny/romance, deep-dive sci-fi/space/body)"
         required: false
         default: auto
         type: choice
@@ -110,18 +124,32 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_STYLE: ${{ inputs.style }}
+          INPUT_GENRE: ${{ inputs.story_genre }}
           EVENT: ${{ github.event_name }}
         run: |
           COUNT=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${{ github.repository }}/actions/workflows/faceless-shorts.yml/runs?per_page=1" \
             | python3 -c "import json,sys; print(json.load(sys.stdin).get('total_count', 0))")
-          INDEX=$((COUNT % 6))
-          STYLES=(deep-dive night-file inside-out stick-story paper-atlas tall-tale)
-          GENRES=(sci-fi thriller health survival history funny)
+          INDEX=$((COUNT % 7))
+          STYLES=(deep-dive night-file inside-out stick-story paper-atlas tall-tale tall-tale)
+          GENRES=(sci-fi thriller health survival history funny romance)
           if [ "$EVENT" = "schedule" ] || [ -z "$INPUT_STYLE" ] || [ "$INPUT_STYLE" = "auto" ]; then
             STYLE="${STYLES[$INDEX]}"; GENRE="${GENRES[$INDEX]}"
           else
             STYLE="$INPUT_STYLE"; GENRE="mixed"
+          fi
+          if [ -n "$INPUT_GENRE" ] && [ "$INPUT_GENRE" != "auto" ]; then
+            GENRE="$INPUT_GENRE"
+            if [ "$INPUT_STYLE" = "auto" ] || [ -z "$INPUT_STYLE" ]; then
+              case "$INPUT_GENRE" in
+                romance|funny) STYLE="tall-tale" ;;
+                thriller) STYLE="night-file" ;;
+                sci-fi) STYLE="deep-dive" ;;
+                health) STYLE="inside-out" ;;
+                survival) STYLE="stick-story" ;;
+                history) STYLE="paper-atlas" ;;
+              esac
+            fi
           fi
           echo "style=$STYLE" >> "$GITHUB_OUTPUT"
           echo "genre=$GENRE" >> "$GITHUB_OUTPUT"
@@ -285,11 +313,21 @@ jobs:
           mode = (os.environ.get("TOPIC_MODE") or "auto").strip()
           given = os.environ.get("TOPIC", "").strip()
           genre = (os.environ.get("STORY_GENRE") or "mixed").strip()
-          genre_line = f"Story genre: {genre}. Centre the story on this genre." if genre != "mixed" else ""
+          if genre == "romance":
+              genre_line = (
+                  "Story genre: romance. Tell a warm, emotional love story with a hook - a first meeting that "
+                  "changes everything, a letter never sent, or a reunion years later - and an emotionally "
+                  "satisfying reveal at the end. Keep it wholesome and surprising, not a dry narration."
+              )
+          elif genre != "mixed":
+              genre_line = f"Story genre: {genre}. Centre the story on this genre."
+          else:
+              genre_line = ""
           if mode == "auto":
               topic_instruction = (
                   "Topic mode: AUTO. Invent a fresh, curiosity-driven story. First write 3 ideas, mixing genres like "
-                  "thriller / mystery, funny or clever true story, sci-fi, space, history, survival and 'what if'. "
+                  "thriller / mystery, funny or clever true story, romance / love story, sci-fi, space, history, "
+                  "survival and 'what if'. "
                   "Pick the single most gripping one and write ONLY that final topic text (one line) to a file named "
                   "topic.txt in the workspace root before you start building. Do not ask me anything."
               )

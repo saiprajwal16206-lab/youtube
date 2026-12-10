@@ -33,7 +33,7 @@ On Windows, run the `.sh` scripts in Git Bash.
 
 `faceless-shorts.yml` has a **schedule** trigger that runs **20 times per day**, evenly spread about **72 minutes apart** (00:07, 01:19, 02:31, 03:43, 04:55, 06:07, … 22:55 UTC). Off-peak minutes are used because GitHub's scheduler can delay or drop runs at the top of the hour. **It does not need your PC, your Wi-Fi, or you to be logged in** — GitHub's servers run it. Each scheduled run:
 - picks the next **style** in rotation: `deep-dive → night-file → inside-out → stick-story → paper-atlas → tall-tale`
-- picks the matching **story genre**: `sci-fi → thriller → health → survival → history → funny`
+- picks the matching **story genre**: `sci-fi → thriller → health → survival → history → funny → romance` (7 genres, so each gets about 3 runs/day)
 - builds a curiosity-driven short and uploads it **publicly** to your channel.
 
 That's ~20 public Shorts/day, which stays well under YouTube's 100-uploads-per-day API quota. The five cron lines near the top of `.github/workflows/faceless-shorts.yml` control the timing — edit them to change the schedule. GitHub may pause scheduled workflows after 60 days of repo inactivity — a run or push resets that.
@@ -44,9 +44,10 @@ If you specifically need it to run **only while your own Windows PC is on and co
 
 1. Go to **Actions → Faceless Shorts → Run workflow**.
 2. Fill in the inputs:
-   - **topic_mode** — **auto** (default): the agent brainstorms 3 fresh, curiosity-driven stories (thriller, funny, sci-fi, space, history, survival, "what if"), picks the most gripping and builds it without asking; **manual**: uses the topic you type below. Auto stories open with a hook that makes viewers need to know what happens next and end on a twist/reveal.
+   - **topic_mode** — **auto** (default): the agent brainstorms 3 fresh, curiosity-driven stories (thriller, funny, romance, sci-fi, space, history, survival, "what if"), picks the most gripping and builds it without asking; **manual**: uses the topic you type below. Auto stories open with a hook that makes viewers need to know what happens next and end on a twist/reveal.
+   - **story_genre** — `auto` (default, rotates through all seven) or force one: `sci-fi`, `thriller`, `health`, `survival`, `history`, `funny`, `romance`
    - **topic** — required in manual mode, ignored in auto mode. In auto mode the chosen topic is written to `topic.txt` and shown in the run summary
-   - **style** — `auto` (default) picks the best look for the story: `night-file` thriller/mystery, `tall-tale` funny, `deep-dive` sci-fi/space/body, `paper-atlas` history, `stick-story` survival, `inside-out` health. You can also force one explicitly.
+   - **style** — `auto` (default) picks the best look for the story: `night-file` thriller/mystery, `tall-tale` funny/romance, `deep-dive` sci-fi/space/body, `paper-atlas` history, `stick-story` survival, `inside-out` health. You can also force one explicitly.
    - **voice**, **length** — optional overrides
    - **model** — a **dropdown of OpenCode's current free models** (`opencode/...`), so you can just pick one; no API key needed. The list is fetched from `https://opencode.ai/inference/v1/models` and refreshed daily (see below). If a model is retired before the next refresh, the run automatically falls back to a still-free one.
    - **custom_model** — optional override for any other model (e.g. `anthropic/claude-sonnet-5-5`); may need an API key
