@@ -1,0 +1,5 @@
+client_secret.json
+*youtube*token*.json
+.env
+__pycache__/
+*.pyc

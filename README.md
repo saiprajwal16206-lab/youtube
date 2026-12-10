@@ -56,7 +56,47 @@ On Windows, run the `.sh` scripts in Git Bash.
 | `GEMINI_API_KEY` / `GOOGLE_API_KEY` | Google models |
 | `OPENCODE_API_KEY` | OpenCode Console / Go |
 
-Free `opencode/...` models and the setup + selftest portion need no secrets. The optional Zapier upload also requires the Zapier YouTube connection to be configured for the agent. Note that some free models retain or train on prompts — check OpenCode's free-model privacy notes before sending anything sensitive.
+Free `opencode/...` models and the setup + selftest portion need no secrets. Note that some free models retain or train on prompts — check OpenCode's free-model privacy notes before sending anything sensitive.
+
+## Publish to YouTube
+
+The `publish` input uploads the finished MP4 to your channel as a **private** video (review it in YouTube Studio before making it public). It uses the YouTube Data API v3 directly, via three repository secrets.
+
+### 1. Get the credentials (one time, on your computer)
+
+1. Go to **Google Cloud Console → APIs & Services → Library**, search **YouTube Data API v3**, and **Enable** it. Create a project if prompted.
+2. Go to **APIs & Services → OAuth consent screen**:
+   - Choose **External**, fill in an app name and your email as developer contact.
+   - Add the scope **`https://www.googleapis.com/auth/youtube.upload`**.
+   - Under **Test users**, add the Google account that owns your YouTube channel. (You can leave the app in "Testing" — test users can still authorize it.)
+3. Go to **APIs & Services → Credentials → Create Credentials → OAuth client ID**:
+   - Application type: **Desktop app**. Name it anything, then **Download JSON**. Save it as `client_secret.json` in this folder.
+4. Install the helper dependency and run it:
+
+   ```bash
+   pip install google-auth-oauthlib
+   python3 scripts/youtube_auth.py client_secret.json
+   ```
+
+   A browser opens. Sign in with the **channel you want to upload to** and approve. The script prints three values. **Delete `client_secret.json` afterwards** and never commit it.
+
+### 2. Add the three repository secrets
+
+In **Settings → Secrets and variables → Actions → New repository secret**, add exactly:
+
+| Secret | Value from the helper output |
+| --- | --- |
+| `YOUTUBE_CLIENT_ID` | client id |
+| `YOUTUBE_CLIENT_SECRET` | client secret |
+| `YOUTUBE_REFRESH_TOKEN` | refresh token |
+
+Treat the refresh token like a password — it grants upload access to your channel. Revoke it at **https://myaccount.google.com/permissions** if it leaks.
+
+### 3. Run with publishing enabled
+
+**Actions → Faceless Shorts → Run workflow** → enter a topic → turn **publish** on. The log will print `https://www.youtube.com/watch?v=...` and the artifact still contains the local MP4. Uploads default to **private**; switch to public in YouTube Studio once you've reviewed it.
+
+Notes: the API allows 100 uploads/day by default (1 quota unit per upload); the upload step needs no Zapier account. `scripts/youtube_upload.py` can also be run locally with the same secrets in your environment.
 
 ## Styles
 

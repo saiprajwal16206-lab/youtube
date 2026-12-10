@@ -61,7 +61,7 @@ on:
         default: false
         type: boolean
       publish:
-        description: "Upload the finished video privately to YouTube via Zapier"
+        description: "Upload the finished video privately to YouTube (needs YOUTUBE_* secrets)"
         required: false
         default: false
         type: boolean
@@ -207,7 +207,6 @@ jobs:
           STYLE: ${{ inputs.style }}
           VOICE: ${{ inputs.voice }}
           LENGTH: ${{ inputs.length }}
-          PUBLISH: ${{ inputs.publish }}
           # Set whichever secret matches the model above. Unused secrets are simply empty.
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -237,14 +236,27 @@ jobs:
           video render. Fix anything you catch in QA; never ship a frame you have not looked at.
           The final MP4 must be at ~/faceless-shorts/<name>/renders/<name>.mp4.
           End by printing the absolute MP4 path, a title, a description and 5-8 hashtags.
+          Do NOT upload the video anywhere - the workflow handles publishing separately.
           """
-          if os.environ.get("PUBLISH", "false").lower() == "true":
-              prompt += ("\nFinally, upload it to YouTube through Zapier as described in SKILL.md section 5b, "
-                         "with privacy_status 'private'. Do not make it public.\n")
           with open("prompt.md", "w", encoding="utf-8") as f:
               f.write(prompt)
           PY
           opencode run --standalone --auto "$(cat prompt.md)"
+
+      - name: Publish to YouTube (private)
+        if: ${{ inputs.publish && inputs.topic != '' }}
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          VIDEO_TOPIC: ${{ inputs.topic }}
+          VIDEO_STYLE: ${{ inputs.style }}
+        run: |
+          python3 -m pip install --quiet google-auth google-auth-oauthlib google-api-python-client
+          VIDEO=$(find "$HOME/faceless-shorts" -type f -path '*/renders/*.mp4' | head -n 1)
+          if [ -z "$VIDEO" ]; then echo "::error::No rendered MP4 found to upload"; exit 1; fi
+          python3 scripts/youtube_upload.py --file "$VIDEO" \
+            --topic "$VIDEO_TOPIC" --style "$VIDEO_STYLE" --privacy private
 
       - name: Collect artifacts
         if: always()
