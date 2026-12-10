@@ -31,7 +31,7 @@ On Windows, run the `.sh` scripts in Git Bash.
 
 ## Automatic runs
 
-`faceless-shorts.yml` has a **schedule** trigger that runs **20 times per day**, evenly spread about **72 minutes apart** (00:00, 01:12, 02:24, 03:36, 04:48, 06:00, … 22:48 UTC). **It does not need your PC, your Wi-Fi, or you to be logged in** — GitHub's servers run it. Each scheduled run:
+`faceless-shorts.yml` has a **schedule** trigger that runs **20 times per day**, evenly spread about **72 minutes apart** (00:07, 01:19, 02:31, 03:43, 04:55, 06:07, … 22:55 UTC). Off-peak minutes are used because GitHub's scheduler can delay or drop runs at the top of the hour. **It does not need your PC, your Wi-Fi, or you to be logged in** — GitHub's servers run it. Each scheduled run:
 - picks the next **style** in rotation: `deep-dive → night-file → inside-out → stick-story → paper-atlas → tall-tale`
 - picks the matching **story genre**: `sci-fi → thriller → health → survival → history → funny`
 - builds a curiosity-driven short and uploads it **publicly** to your channel.
