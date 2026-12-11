@@ -9,7 +9,7 @@ import * as RS from './core/rainstreet.js';
 import * as K from './core/kit.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-const LOOK = { bloom: 0.45, bloomThreshold: 0.72, vignette: 0.52, grain: 0.05, warm: 0.1, aperture: 0.0015, maxblur: 0.008 };
+const LOOK = { bloom: 0.45, bloomThreshold: 0.72, vignette: 0.45, grain: 0.05, warm: 0.1, exposure: 1.25, aperture: 0.0015, maxblur: 0.008 };
 
 /** a handwritten letter, drawn in 2D over the blurred 3D frame */
 function letter(x, y, sc, k, line) {

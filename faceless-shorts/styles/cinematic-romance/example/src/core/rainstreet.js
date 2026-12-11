@@ -70,12 +70,12 @@ export function umbrella() {
 /** The rainy street at the bus stop. update(t, { rain, light, flash }) */
 export function rainStreet() {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#3A434F');
-  scene.fog = new THREE.FogExp2('#3A434F', 0.045);
-  const rig = lightRig(scene, { key: '#C9D8F0', keyI: 1.5, keyPos: [3, 6, 4], rimCol: '#F0C58C', rimI: 1.4, sky: '#70839B', ground: '#20252D', hemiI: 1.1 });
+  scene.background = new THREE.Color('#4C5868');
+  scene.fog = new THREE.FogExp2('#4C5868', 0.028);
+  const rig = lightRig(scene, { key: '#DCE8FA', keyI: 2.6, keyPos: [3, 6, 4], rimCol: '#F5CD9C', rimI: 1.8, sky: '#9FB0C4', ground: '#3A4250', hemiI: 1.5 });
 
   const gt = groundTexture(); gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set(6, 6);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: gt, color: '#8E99A8', roughness: 0.24, metalness: 0.42 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: gt, color: '#C0CBD8', roughness: 0.28, metalness: 0.35 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
   const ft = facadeTexture(); ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(2, 3);
@@ -116,7 +116,7 @@ export function rainStreet() {
     rg.attributes.position.needsUpdate = true; rain.visible = on > 0.02;
     pl.intensity = 12 * (o.light ?? 1) + (o.flash || 0) * 10;
     head.material.color.set(o.flash ? '#FFFFFF' : '#FFE0B0');
-    rig.key.intensity = 1.5 * (o.light ?? 1) + (o.flash || 0) * 1.5;
+    rig.key.intensity = 2.6 * (o.light ?? 1) + (o.flash || 0) * 1.5;
     umb.rotation.z = o.tilt || 0;
   };
   update(0, {});
