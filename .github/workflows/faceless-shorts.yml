@@ -332,8 +332,8 @@ jobs:
                   "Topic mode: AUTO. Invent a fresh, curiosity-driven story. First write 3 ideas, mixing genres like "
                   "thriller / mystery, funny or clever true story, romance / love story, sci-fi, space, history, "
                   "survival and 'what if'. "
-                  "Pick the single most gripping one and write ONLY that final topic text (one line) to a file named "
-                  "topic.txt in the workspace root before you start building. Do not ask me anything."
+                  "Pick the single most gripping one and write ONLY a short one-line title (under 70 characters) "
+                  "to a file named topic.txt in the workspace root before you start building. Do not ask me anything."
               )
               topic_display = "(agent picks - see topic.txt)"
               story_instruction = (
@@ -349,8 +349,9 @@ jobs:
               if not given:
                   raise SystemExit("topic_mode is manual but the topic field is empty")
               topic_instruction = (
-                  f"Topic mode: MANUAL. Use this exact topic: {given}\n"
-                  "Write the same topic text (one line) to topic.txt in the workspace root."
+                  f"Topic mode: MANUAL. Use this exact story as the basis for the script: {given}\n"
+                  "Write a SHORT one-line title (under 70 characters) to topic.txt in the workspace root "
+                  "so it can be used as the video title. Follow the story closely."
               )
               topic_display = given
           raw_style = (os.environ.get("STYLE") or "auto").strip()
