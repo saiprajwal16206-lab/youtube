@@ -54,6 +54,7 @@ on:
           - stick-story
           - paper-atlas
           - tall-tale
+          - cinematic-romance
       voice:
         description: "Kokoro voice id (default am_michael)"
         required: false
@@ -133,7 +134,7 @@ jobs:
             "https://api.github.com/repos/${{ github.repository }}/actions/workflows/faceless-shorts.yml/runs?per_page=1" \
             | python3 -c "import json,sys; print(json.load(sys.stdin).get('total_count', 0))")
           INDEX=$((COUNT % 7))
-          STYLES=(deep-dive night-file inside-out stick-story paper-atlas tall-tale tall-tale)
+          STYLES=(deep-dive night-file inside-out stick-story paper-atlas tall-tale cinematic-romance)
           GENRES=(sci-fi thriller health survival history funny romance)
           if [ "$EVENT" = "schedule" ] || [ -z "$INPUT_STYLE" ] || [ "$INPUT_STYLE" = "auto" ]; then
             STYLE="${STYLES[$INDEX]}"; GENRE="${GENRES[$INDEX]}"
@@ -144,7 +145,8 @@ jobs:
             GENRE="$INPUT_GENRE"
             if [ "$INPUT_STYLE" = "auto" ] || [ -z "$INPUT_STYLE" ]; then
               case "$INPUT_GENRE" in
-                romance|funny) STYLE="tall-tale" ;;
+                romance) STYLE="cinematic-romance" ;;
+                funny) STYLE="tall-tale" ;;
                 thriller) STYLE="night-file" ;;
                 sci-fi) STYLE="deep-dive" ;;
                 health) STYLE="inside-out" ;;

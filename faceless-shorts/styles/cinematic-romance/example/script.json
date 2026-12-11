@@ -1,0 +1,22 @@
+{
+  "title": "No Ordinary Love",
+  "voice": "am_michael",
+  "speed": 1.0,
+  "lead": 0.7,
+  "outro": 1.3,
+  "gap": 0.42,
+  "music": "bed",
+  "sources": [
+    "Original story written for the cinematic-romance example - no external facts or sources"
+  ],
+  "lines": [
+    { "text": "It was pouring the night I met her at the bus stop on Maple Street.", "caps": "*POURING NIGHT | BUS *STOP" },
+    { "text": "I had one umbrella. She had nowhere to go.", "caps": "ONE *UMBRELLA | NOWHERE *TO GO" },
+    { "text": "She said no, then looked at me like I had lost my mind.", "caps": "SHE SAID *NO | LOST MY *MIND" },
+    { "text": "Then she stepped into the rain beside me, and we walked all the way home.", "caps": "INTO THE *RAIN | WE *WALKED" },
+    { "text": "Seven years later, the same street, the same blue door.", "caps": "*SEVEN YEARS | BLUE *DOOR" },
+    { "text": "She was waiting. This time, she took my hand first.", "caps": "SHE WAS *WAITING | TOOK MY *HAND" },
+    { "text": "Under one small umbrella, love arrives without making a sound.", "caps": "LOVE *ARRIVES | WITHOUT A *SOUND" },
+    { "text": "Some loves don't arrive with fireworks. They arrive with rain.", "caps": "NOT *FIREWORKS | ARRIVES WITH *RAIN" }
+  ]
+}

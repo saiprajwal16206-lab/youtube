@@ -6,7 +6,7 @@ The skill makes narrated vertical shorts (YouTube Shorts / TikTok / Reels) **ful
 
 ## What's in this repo
 
-- `faceless-shorts/` — the skill (SKILL.md, scripts, six visual styles with complete example projects)
+- `faceless-shorts/` — the skill (SKILL.md, scripts, seven visual styles with complete example projects, including `cinematic-romance`)
 - `.github/workflows/faceless-shorts.yml` — the GitHub Action you can trigger manually
 
 ## Installed globally (this machine)
@@ -47,7 +47,7 @@ If you specifically need it to run **only while your own Windows PC is on and co
    - **topic_mode** — **auto** (default): the agent brainstorms 3 fresh, curiosity-driven stories (thriller, funny, romance, sci-fi, space, history, survival, "what if"), picks the most gripping and builds it without asking; **manual**: uses the topic you type below. Auto stories open with a hook that makes viewers need to know what happens next and end on a twist/reveal.
    - **story_genre** — `auto` (default, rotates through all seven) or force one: `sci-fi`, `thriller`, `health`, `survival`, `history`, `funny`, `romance`
    - **topic** — required in manual mode, ignored in auto mode. In auto mode the chosen topic is written to `topic.txt` and shown in the run summary
-   - **style** — `auto` (default) picks the best look for the story: `night-file` thriller/mystery, `tall-tale` funny/romance, `deep-dive` sci-fi/space/body, `paper-atlas` history, `stick-story` survival, `inside-out` health. You can also force one explicitly.
+   - **style** — `auto` (default) picks the best look: `cinematic-romance` romance (rainy 3D street, umbrella, poppy fields), `night-file` thriller/mystery, `tall-tale` funny, `deep-dive` sci-fi/space/body, `paper-atlas` history, `stick-story` survival, `inside-out` health. You can also force one explicitly.
    - **voice**, **length** — optional overrides
    - **model** — a **dropdown of OpenCode's current free models** (`opencode/...`), so you can just pick one; no API key needed. The list is fetched from `https://opencode.ai/inference/v1/models` and refreshed daily (see below). If a model is retired before the next refresh, the run automatically falls back to a still-free one.
    - **custom_model** — optional override for any other model (e.g. `anthropic/claude-sonnet-5-5`); may need an API key
