@@ -1,0 +1,73 @@
+name: Upload existing short to YouTube
+
+# Uploads an MP4 from an earlier faceless-shorts run without regenerating it.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run ID that has the faceless-shorts-output artifact"
+        required: true
+        type: string
+      topic:
+        description: "Title / topic for the upload"
+        required: true
+        type: string
+      style:
+        description: "Style tag for hashtags"
+        required: false
+        default: cinematic-romance
+        type: string
+      privacy:
+        description: "Visibility"
+        required: false
+        default: unlisted
+        type: choice
+        options:
+          - private
+          - unlisted
+          - public
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Download the artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_RUN: ${{ inputs.run_id }}
+        run: |
+          URL=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/runs/$ARTIFACT_RUN/artifacts" \
+            | python3 -c "import json,sys; a=json.load(sys.stdin)['artifacts']; print(a[0]['archive_download_url'] if a else '')")
+          if [ -z "$URL" ]; then echo "::error::No artifacts found on run $ARTIFACT_RUN"; exit 1; fi
+          curl -sSL -H "Authorization: Bearer $GH_TOKEN" -o artifact.zip "$URL"
+          unzip -q artifact.zip -d artifact
+          find artifact -name '*.mp4' -printf '%p %s bytes\n'
+
+      - name: Upload to YouTube
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          VIDEO_TOPIC: ${{ inputs.topic }}
+          VIDEO_STYLE: ${{ inputs.style }}
+          VIDEO_PRIVACY: ${{ inputs.privacy }}
+        run: |
+          VIDEO=$(find artifact -name '*.mp4' -type f | head -n 1)
+          if [ -z "$VIDEO" ]; then echo "::error::No MP4 found in artifact"; exit 1; fi
+          python3 -m pip install --quiet google-auth google-auth-oauthlib google-api-python-client
+          python3 scripts/youtube_upload.py --file "$VIDEO" --topic "$VIDEO_TOPIC" \
+            --style "$VIDEO_STYLE" --privacy "$VIDEO_PRIVACY"
