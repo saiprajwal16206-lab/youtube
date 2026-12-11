@@ -99,6 +99,16 @@ on:
         required: false
         default: true
         type: boolean
+      publish_title:
+        description: "Optional exact YouTube title (overrides the auto title)"
+        required: false
+        default: ""
+        type: string
+      credits:
+        description: "Optional description / credits / disclaimer / hashtags for the upload"
+        required: false
+        default: ""
+        type: string
       visibility:
         description: "YouTube upload visibility - public by default (uploads straight to your channel). none = skip."
         required: false
@@ -302,6 +312,7 @@ jobs:
           TOPIC: ${{ inputs.topic }}
           TOPIC_MODE: ${{ github.event_name == 'schedule' && 'auto' || inputs.topic_mode }}
           END_CARD: ${{ inputs.end_card }}
+          CREDITS: ${{ inputs.credits }}
           STYLE: ${{ steps.rotation.outputs.style }}
           STORY_GENRE: ${{ steps.rotation.outputs.genre }}
           VOICE: ${{ inputs.voice || 'am_michael' }}
@@ -383,6 +394,15 @@ jobs:
               )
           else:
               outro_instruction = ""
+          credits_text = (os.environ.get("CREDITS") or "").strip()
+          if credits_text:
+              credits_instruction = (
+                  "\nCREDITS: add a short on-screen sources / credits card just before the end card using this text: "
+                  + credits_text[:400].replace("\n", " ") + "\n"
+                  "Also write the FULL credits text exactly to a file named credits.txt in the workspace root.\n"
+              )
+          else:
+              credits_instruction = ""
           prompt = f"""Use the `faceless-shorts` skill to make a finished vertical short.
           The skill lives at {skill} - read its SKILL.md in full and follow it end to end.
           All intake defaults are supplied below, so do NOT ask questions - just build it.
@@ -392,6 +412,7 @@ jobs:
           {story_instruction}
           {genre_line}
           {outro_instruction}
+          {credits_instruction}
           Style: {style_display}
           {style_instruction}
           Voice: {os.environ["VOICE"]}
@@ -425,18 +446,26 @@ jobs:
           VIDEO_TOPIC: ${{ inputs.topic }}
           VIDEO_STYLE: ${{ inputs.style }}
           VIDEO_VISIBILITY: ${{ github.event_name == 'schedule' && 'public' || inputs.visibility }}
+          VIDEO_TITLE_INPUT: ${{ inputs.publish_title }}
+          VIDEO_CREDITS: ${{ inputs.credits }}
         run: |
           python3 -m pip install --quiet google-auth google-auth-oauthlib google-api-python-client
           VIDEO=$(find "$HOME/faceless-shorts" -type f -path '*/renders/*.mp4' | head -n 1)
           if [ -z "$VIDEO" ]; then echo "::error::No rendered MP4 found to upload"; exit 1; fi
           TOPIC=$(head -n 1 "$GITHUB_WORKSPACE/topic.txt" 2>/dev/null || true)
           if [ -z "$TOPIC" ]; then TOPIC="$VIDEO_TOPIC"; fi
+          if [ -n "$VIDEO_TITLE_INPUT" ]; then TOPIC="$VIDEO_TITLE_INPUT"; fi
           if [ -z "$TOPIC" ]; then echo "::error::No topic available for the upload title"; exit 1; fi
           STYLE=$(head -n 1 "$GITHUB_WORKSPACE/style.txt" 2>/dev/null || true)
           if [ -z "$STYLE" ]; then STYLE="$VIDEO_STYLE"; fi
           if [ "$STYLE" = "auto" ]; then STYLE="shorts"; fi
-          python3 scripts/youtube_upload.py --file "$VIDEO" \
-            --topic "$TOPIC" --style "$STYLE" --privacy "$VIDEO_VISIBILITY"
+          DESC="$VIDEO_CREDITS"
+          if [ -z "$DESC" ] && [ -f "$GITHUB_WORKSPACE/credits.txt" ]; then
+            DESC=$(cat "$GITHUB_WORKSPACE/credits.txt")
+          fi
+          ARGS=(--file "$VIDEO" --topic "$TOPIC" --style "$STYLE" --privacy "$VIDEO_VISIBILITY")
+          if [ -n "$DESC" ]; then ARGS+=(--description "$DESC"); fi
+          python3 scripts/youtube_upload.py "${ARGS[@]}"
 
       - name: Collect artifacts
         if: always()

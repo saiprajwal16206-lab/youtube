@@ -74,6 +74,7 @@ def main():
     p.add_argument("--topic", required=True)
     p.add_argument("--style", default="deep-dive")
     p.add_argument("--privacy", default="private", choices=["private", "unlisted", "public"])
+    p.add_argument("--description", default=None, help="override the generated description (credits go here)")
     p.add_argument("--thumbnail", default=None)
     args = p.parse_args()
 
@@ -83,6 +84,8 @@ def main():
     creds = make_credentials()
     youtube = build("youtube", "v3", credentials=creds, cache_discovery=False)
     body, title = metadata(args.topic, args.style, args.privacy)
+    if args.description:
+        body["snippet"]["description"] = args.description[:5000]
 
     media = MediaFileUpload(args.file, mimetype="video/mp4", resumable=True, chunksize=4 * 1024 * 1024)
     request = youtube.videos().insert(
