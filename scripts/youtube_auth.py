@@ -22,7 +22,10 @@ import sys
 
 from google_auth_oauthlib.flow import InstalledAppFlow
 
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+SCOPES = [
+    "https://www.googleapis.com/auth/youtube.upload",   # upload new videos
+    "https://www.googleapis.com/auth/youtube.force-ssl", # edit titles/descriptions of existing videos
+]
 
 
 def main():
