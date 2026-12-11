@@ -94,6 +94,11 @@ on:
         required: false
         default: false
         type: boolean
+      end_card:
+        description: "Add a SHARE & SUBSCRIBE end card to every video (on by default)"
+        required: false
+        default: true
+        type: boolean
       visibility:
         description: "YouTube upload visibility - public by default (uploads straight to your channel). none = skip."
         required: false
@@ -296,6 +301,7 @@ jobs:
         env:
           TOPIC: ${{ inputs.topic }}
           TOPIC_MODE: ${{ github.event_name == 'schedule' && 'auto' || inputs.topic_mode }}
+          END_CARD: ${{ inputs.end_card }}
           STYLE: ${{ steps.rotation.outputs.style }}
           STORY_GENRE: ${{ steps.rotation.outputs.genre }}
           VOICE: ${{ inputs.voice || 'am_michael' }}
@@ -366,6 +372,17 @@ jobs:
           else:
               style_display = raw_style
               style_instruction = f"Write the style id '{raw_style}' to style.txt in the workspace root."
+          if (os.environ.get("END_CARD") or "true").strip().lower() == "true":
+              outro_instruction = (
+                  "\nFINAL REQUIREMENT - do not skip: add one extra narration line and one extra shot AFTER the "
+                  "last story line. The final line must be: \"If you enjoyed this, share the video and subscribe "
+                  "for more.\" Its caption must be \"SHARE & *SUBSCRIBE\". The last 2-3 seconds must be a clean "
+                  "in-video end card with the large on-screen text \"SHARE & SUBSCRIBE\" and the small text "
+                  "\"@Dreamnova1607\". Make its background fully opaque so nothing bleeds through. This end card "
+                  "is part of the video, not a separate file.\n"
+              )
+          else:
+              outro_instruction = ""
           prompt = f"""Use the `faceless-shorts` skill to make a finished vertical short.
           The skill lives at {skill} - read its SKILL.md in full and follow it end to end.
           All intake defaults are supplied below, so do NOT ask questions - just build it.
@@ -374,6 +391,7 @@ jobs:
           {topic_instruction}
           {story_instruction}
           {genre_line}
+          {outro_instruction}
           Style: {style_display}
           {style_instruction}
           Voice: {os.environ["VOICE"]}
