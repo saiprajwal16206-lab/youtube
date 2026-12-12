@@ -109,6 +109,16 @@ on:
         required: false
         default: ""
         type: string
+      fps:
+        description: "Render FPS (lower = faster on CPU, e.g. 6 for long documentaries)"
+        required: false
+        default: "12"
+        type: string
+      agent_timeout:
+        description: "Agent build timeout in seconds (raise for long videos)"
+        required: false
+        default: "2400"
+        type: string
       visibility:
         description: "YouTube upload visibility - public by default (uploads straight to your channel). none = skip."
         required: false
@@ -242,7 +252,7 @@ jobs:
         env:
           SOFTWARE_GL: "1"
           QS: "&res=0.45&aa=0&shadow=512"
-          FPS: "12"
+          FPS: ${{ inputs.fps || '12' }}
         run: bash "$HOME/.config/opencode/skills/faceless-shorts/scripts/selftest.sh"
 
       - name: Show selftest log on failure
@@ -326,7 +336,7 @@ jobs:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           SOFTWARE_GL: "1"
           QS: "&res=0.45&aa=0&shadow=512"
-          FPS: "12"
+          FPS: ${{ inputs.fps || '12' }}
         run: |
           python3 - <<'PY'
           import os
@@ -435,7 +445,7 @@ jobs:
           with open("prompt.md", "w", encoding="utf-8") as f:
               f.write(prompt)
           PY
-          timeout 2400 opencode run --standalone --auto "$(cat prompt.md)"
+          timeout ${{ inputs.agent_timeout || '2400' }} opencode run --standalone --auto "$(cat prompt.md)"
 
       - name: Publish to YouTube
         if: ${{ inputs.visibility != 'none' && (inputs.topic_mode == 'auto' || inputs.topic != '') }}
