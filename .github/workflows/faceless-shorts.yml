@@ -448,7 +448,7 @@ jobs:
           timeout ${{ inputs.agent_timeout || '2400' }} opencode run --standalone --auto "$(cat prompt.md)"
 
       - name: Publish to YouTube
-        if: ${{ inputs.visibility != 'none' && (inputs.topic_mode == 'auto' || inputs.topic != '') }}
+        if: ${{ github.event_name == 'schedule' || (inputs.visibility != 'none' && (inputs.topic_mode == 'auto' || inputs.topic != '')) }}
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
