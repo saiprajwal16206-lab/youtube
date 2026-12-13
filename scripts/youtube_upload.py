@@ -42,7 +42,7 @@ def make_credentials():
 def metadata(topic, style, privacy):
     clean_topic = topic.strip().rstrip("?.")
     tag = "".join(ch for ch in style if ch.isalnum())
-    title = f"{clean_topic} #shorts"
+    title = clean_topic if clean_topic.lower().endswith("#shorts") else f"{clean_topic} #shorts"
     description = (
         f"{topic}\n\n"
         "A narrated faceless short made entirely in code: local AI voice, "
