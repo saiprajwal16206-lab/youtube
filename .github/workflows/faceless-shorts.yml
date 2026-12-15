@@ -131,7 +131,7 @@ on:
           - public
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 concurrency:
@@ -338,6 +338,7 @@ jobs:
           QS: "&res=0.45&aa=0&shadow=512"
           FPS: ${{ inputs.fps || '12' }}
         run: |
+          export USED_TOPICS="$(cat "$GITHUB_WORKSPACE/.github/used-topics.txt" 2>/dev/null || true)"
           python3 - <<'PY'
           import os
           skill = os.path.expanduser("~/.config/opencode/skills/faceless-shorts")
@@ -413,6 +414,17 @@ jobs:
               )
           else:
               credits_instruction = ""
+          used = (os.environ.get("USED_TOPICS") or "").strip()
+          dedup_instruction = ""
+          if used:
+              dedup_instruction = (
+                  "\nNO REPEATS - strictly required. These topics/titles were already uploaded: "
+                  + used[:3000].replace("\n", " | ") + "\n"
+                  "Choose a genuinely NEW premise and a different story structure. Do NOT make another late-night "
+                  "phone call, hotel/motel room, second heart, knuckle-cracking, or letter/reunion story, and do "
+                  "not lightly reword any title in that list. If your idea is too close to one of them, discard it "
+                  "and invent a different one.\n"
+              )
           prompt = f"""Use the `faceless-shorts` skill to make a finished vertical short.
           The skill lives at {skill} - read its SKILL.md in full and follow it end to end.
           All intake defaults are supplied below, so do NOT ask questions - just build it.
@@ -423,6 +435,7 @@ jobs:
           {genre_line}
           {outro_instruction}
           {credits_instruction}
+          {dedup_instruction}
           Style: {style_display}
           {style_instruction}
           Voice: {os.environ["VOICE"]}
@@ -446,6 +459,23 @@ jobs:
               f.write(prompt)
           PY
           timeout ${{ inputs.agent_timeout || '2400' }} opencode run --standalone --auto "$(cat prompt.md)"
+
+      - name: Record topic (prevent repeats)
+        if: always()
+        run: |
+          TOPIC=$(head -n 1 "$GITHUB_WORKSPACE/topic.txt" 2>/dev/null || true)
+          if [ -z "$TOPIC" ]; then echo "No topic.txt - nothing to record"; exit 0; fi
+          if grep -Fqx "$TOPIC" "$GITHUB_WORKSPACE/.github/used-topics.txt" 2>/dev/null; then
+            echo "Topic already recorded"; exit 0
+          fi
+          echo "$TOPIC" >> "$GITHUB_WORKSPACE/.github/used-topics.txt"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/used-topics.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: record generated topic to avoid repeats"
+            git push
+          fi
 
       - name: Publish to YouTube
         if: ${{ github.event_name == 'schedule' || (inputs.visibility != 'none' && (inputs.topic_mode == 'auto' || inputs.topic != '')) }}
