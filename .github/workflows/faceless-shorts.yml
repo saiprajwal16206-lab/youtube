@@ -474,7 +474,10 @@ jobs:
           git add .github/used-topics.txt
           if ! git diff --cached --quiet; then
             git commit -m "chore: record generated topic to avoid repeats"
-            git push
+            if ! git push; then
+              git pull --rebase origin main || true
+              git push || echo "::warning::Could not record topic (remote changed); upload will still proceed"
+            fi
           fi
 
       - name: Publish to YouTube
