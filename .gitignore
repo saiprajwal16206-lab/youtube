@@ -3,3 +3,8 @@ client_secret.json
 .env
 __pycache__/
 *.pyc
+
+youtube-secrets*.json
+youtube-secrets-output.txt
+
+renders/
